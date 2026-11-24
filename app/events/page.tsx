@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays, Clock3, MapPin } from "lucide-react";
+import { CalendarDays, Clock3, MapPin, Maximize2 } from "lucide-react";
 import { AdmissionsCta } from "@/components/AdmissionsCta";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
@@ -35,43 +35,55 @@ export default async function EventsPage() {
           image="/images/school/campus-assembly.webp"
           imageKey="events.hero"
           imageAlt="SLNA learners gathered for a school event"
+          compact
         />
 
-        <section className="bg-school-cream py-14 sm:py-20 lg:py-28">
+        <section className="bg-school-cream py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
             <SectionHeading
               eyebrow="Upcoming Events"
               title={<>Dates for your <span className="italic text-school-navy">diary.</span></>}
               description="Event details are published by the school team and may be updated as arrangements are confirmed."
+              compact
             />
 
             {events.length ? (
-              <div className="mt-14 grid gap-8 lg:grid-cols-2">
+              <div className="mt-10 space-y-6 sm:mt-12">
                 {events.map((event) => (
-                    <article key={event.id} className="overflow-hidden border border-school-navy/15 bg-white shadow-sm">
-                      <div className="relative aspect-[16/9] overflow-hidden bg-school-navy">
+                    <article key={event.id} className="grid overflow-hidden border border-school-navy/15 bg-white shadow-sm md:grid-cols-[minmax(270px,0.82fr)_minmax(0,1.18fr)]">
+                      <a
+                        href={event.image}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`View the full ${event.title} poster in a new tab`}
+                        className="group relative flex min-h-[360px] items-center justify-center overflow-hidden bg-school-navy/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-school-red sm:min-h-[430px] md:min-h-[460px]"
+                      >
                         <Image
                           src={event.image}
                           imageKey={`event.${event.slug}.image`}
                           alt={event.alt}
                           fill
                           unoptimized
-                          sizes="(max-width: 1024px) 100vw, 50vw"
-                          className="object-cover"
+                          sizes="(max-width: 768px) 100vw, 42vw"
+                          className="object-contain"
                         />
-                      </div>
-                      <div className="p-7 sm:p-9">
+                        <span className="absolute bottom-4 right-4 inline-flex items-center gap-2 bg-school-navy px-3 py-2 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-white shadow-lg transition-colors group-hover:bg-school-red">
+                          <Maximize2 aria-hidden="true" className="size-4" />
+                          View full poster
+                        </span>
+                      </a>
+                      <div className="self-center p-6 sm:p-8 lg:p-10">
                         <p className="flex items-center gap-2 text-[0.66rem] font-bold uppercase tracking-[0.15em] text-school-red">
                           <CalendarDays aria-hidden="true" className="size-4" />
                           {formatEventDate(event.startsAt)}
                         </p>
-                        <h2 className="mt-4 font-serif text-3xl tracking-[-0.03em] text-school-ink sm:text-4xl">{event.title}</h2>
-                        <p className="mt-4 text-sm leading-7 text-school-muted">{event.summary}</p>
-                        <div className="mt-6 grid gap-3 border-t border-school-navy/10 pt-5 text-sm text-school-ink sm:grid-cols-2">
+                        <h2 className="mt-3 font-serif text-3xl tracking-[-0.03em] text-school-ink sm:text-[2.15rem]">{event.title}</h2>
+                        <p className="mt-3 text-base leading-7 text-school-muted">{event.summary}</p>
+                        <div className="mt-5 grid gap-3 border-t border-school-navy/10 pt-4 text-sm text-school-ink sm:grid-cols-2">
                           <span className="flex items-center gap-3"><Clock3 aria-hidden="true" className="size-4 text-school-red" />{formatEventTime(event.startsAt, event.endsAt)}</span>
                           <span className="flex items-center gap-3"><MapPin aria-hidden="true" className="size-4 text-school-red" />{event.location}</span>
                         </div>
-                        <p className="mt-6 whitespace-pre-line text-sm leading-7 text-school-ink">{event.description}</p>
+                        <p className="mt-5 whitespace-pre-line text-base leading-7 text-school-ink">{event.description}</p>
                       </div>
                     </article>
                 ))}

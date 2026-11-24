@@ -10,6 +10,7 @@ type InteriorHeroProps = {
   imageKey?: string;
   imageAlt: string;
   imagePosition?: string;
+  compact?: boolean;
 };
 
 export function InteriorHero({
@@ -20,11 +21,20 @@ export function InteriorHero({
   imageKey,
   imageAlt,
   imagePosition = "object-center",
+  compact = false,
 }: InteriorHeroProps) {
   return (
     <section className="overflow-hidden bg-school-navy text-white">
-      <div className="mx-auto grid max-w-[1600px] lg:min-h-[590px] lg:grid-cols-12">
-        <div className="relative z-10 flex items-center px-4 py-10 sm:px-6 sm:py-14 lg:col-span-6 lg:px-10 lg:py-20 xl:pl-[max(2.5rem,calc((100vw-1440px)/2+2.5rem))]">
+      <div
+        className={`mx-auto grid max-w-[1600px] lg:grid-cols-12 ${
+          compact ? "lg:min-h-[500px]" : "lg:min-h-[590px]"
+        }`}
+      >
+        <div
+          className={`relative z-10 flex items-center px-4 sm:px-6 lg:col-span-6 lg:px-10 xl:pl-[max(2.5rem,calc((100vw-1440px)/2+2.5rem))] ${
+            compact ? "py-9 sm:py-12 lg:py-16" : "py-10 sm:py-14 lg:py-20"
+          }`}
+        >
           <div className="max-w-[720px]">
             <Link
               href="/"
@@ -37,7 +47,13 @@ export function InteriorHero({
               <span aria-hidden="true" className="h-px w-9 bg-school-gold" />
               {eyebrow}
             </p>
-            <h1 className="font-serif text-[clamp(2.55rem,6.5vw,6.35rem)] leading-[0.94] tracking-[-0.045em] sm:leading-[0.92] sm:tracking-[-0.05em]">
+            <h1
+              className={`font-serif leading-[0.94] tracking-[-0.045em] sm:leading-[0.92] sm:tracking-[-0.05em] ${
+                compact
+                  ? "text-[clamp(2.4rem,5.6vw,5.35rem)]"
+                  : "text-[clamp(2.55rem,6.5vw,6.35rem)]"
+              }`}
+            >
               {title}
             </h1>
             <p className="mt-5 max-w-2xl text-[0.95rem] leading-7 text-white/72 sm:mt-6 sm:text-lg sm:leading-8">
@@ -46,7 +62,11 @@ export function InteriorHero({
           </div>
         </div>
 
-        <div className="relative min-h-[260px] sm:min-h-[340px] lg:col-span-6 lg:min-h-full">
+        <div
+          className={`relative lg:col-span-6 lg:min-h-full ${
+            compact ? "min-h-[240px] sm:min-h-[300px]" : "min-h-[260px] sm:min-h-[340px]"
+          }`}
+        >
           <Image
             src={image}
             imageKey={imageKey}

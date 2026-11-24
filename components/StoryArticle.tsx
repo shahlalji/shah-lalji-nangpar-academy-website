@@ -16,7 +16,7 @@ export function StoryArticle({ story }: StoryArticleProps) {
     <>
       <Header />
       <main>
-        <header className="relative isolate flex min-h-[560px] items-end overflow-hidden bg-school-navy text-white sm:min-h-[680px]">
+        <header className="relative isolate flex min-h-[500px] items-end overflow-hidden bg-school-navy text-white sm:min-h-[580px]">
           <Image
             src={story.image}
             imageKey={`story.${story.slug}.hero`}
@@ -28,7 +28,7 @@ export function StoryArticle({ story }: StoryArticleProps) {
             className="object-cover"
           />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,29,60,0.96)_0%,rgba(3,29,60,0.78)_48%,rgba(3,29,60,0.25)_100%),linear-gradient(0deg,rgba(3,29,60,0.88)_0%,transparent_62%)]" />
-          <div className="relative mx-auto w-full max-w-[1440px] px-4 pb-12 pt-20 sm:px-6 sm:pb-20 sm:pt-28 lg:px-10 lg:pb-24">
+          <div className="relative mx-auto w-full max-w-[1440px] px-4 pb-10 pt-16 sm:px-6 sm:pb-14 sm:pt-20 lg:px-10 lg:pb-16">
             <Link
               href="/stories"
               className="inline-flex items-center gap-3 text-[0.66rem] font-bold uppercase tracking-[0.17em] text-white/60 transition-colors hover:text-school-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-school-gold"
@@ -54,18 +54,18 @@ export function StoryArticle({ story }: StoryArticleProps) {
                 By {story.author}
               </span>
             </div>
-            <h1 className="mt-5 max-w-[980px] font-serif text-[clamp(2.6rem,8vw,7.7rem)] leading-[0.94] tracking-[-0.045em] sm:mt-6 sm:leading-[0.88] sm:tracking-[-0.055em]">
+            <h1 className="mt-5 max-w-[980px] font-serif text-[clamp(2.5rem,6vw,5.8rem)] leading-[0.94] tracking-[-0.045em] sm:mt-6 sm:leading-[0.9] sm:tracking-[-0.05em]">
               {story.title}
             </h1>
-            <p className="mt-7 max-w-3xl text-base leading-8 text-white/76 sm:text-xl sm:leading-9">
+            <p className="mt-6 max-w-3xl text-base leading-8 text-white/76 sm:text-lg sm:leading-8">
               {story.excerpt}
             </p>
           </div>
         </header>
 
-        <article className="bg-white py-14 sm:py-20 lg:py-28">
+        <article className="bg-white py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-            <div className="grid gap-12 lg:grid-cols-12 lg:gap-20">
+            <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
               <aside className="lg:col-span-3">
                 <div className="border-l-2 border-school-gold bg-school-cream p-6 lg:sticky lg:top-28">
                   <p className="text-[0.65rem] font-bold uppercase tracking-[0.17em] text-school-red">
@@ -90,7 +90,7 @@ export function StoryArticle({ story }: StoryArticleProps) {
               </aside>
 
               <div className="lg:col-span-8 lg:col-start-5">
-                <div className="space-y-14 sm:space-y-20">
+                <div className="space-y-12 sm:space-y-16">
                   {story.sections.map((section, index) => (
                     <section
                       key={section.heading}
@@ -100,16 +100,16 @@ export function StoryArticle({ story }: StoryArticleProps) {
                       <p className="text-[0.65rem] font-bold uppercase tracking-[0.18em] text-school-red">
                         0{index + 1}
                       </p>
-                      <h2 className="mt-4 font-serif text-3xl leading-[1.04] tracking-[-0.03em] text-school-ink sm:text-5xl sm:leading-[1.02] sm:tracking-[-0.035em]">
+                      <h2 className="mt-3 font-serif text-3xl leading-[1.04] tracking-[-0.03em] text-school-ink sm:text-4xl sm:leading-[1.02] sm:tracking-[-0.035em]">
                         {section.heading}
                       </h2>
-                      <div className="mt-7 space-y-5 text-base leading-8 text-school-muted sm:text-lg sm:leading-9">
+                      <div className="mt-6 space-y-4 text-base leading-8 text-school-muted">
                         {section.paragraphs.map((paragraph) => (
                           <p key={paragraph}>{paragraph}</p>
                         ))}
                       </div>
                       {section.image && section.imageAlt ? (
-                        <figure className="mt-10">
+                        <figure className="mt-8">
                           <div className="relative aspect-[8/5] overflow-hidden bg-school-stone">
                             <Image
                               src={section.image}
@@ -127,7 +127,7 @@ export function StoryArticle({ story }: StoryArticleProps) {
                   ))}
                 </div>
 
-                <blockquote className="mt-14 border-l-4 border-school-gold bg-school-navy p-6 font-serif text-2xl leading-[1.35] text-white sm:mt-20 sm:p-10 sm:text-3xl">
+                <blockquote className="mt-12 border-l-4 border-school-gold bg-school-navy p-6 font-serif text-2xl leading-[1.35] text-white sm:mt-16 sm:p-8 sm:text-[1.75rem]">
                   “{story.quote}”
                 </blockquote>
               </div>
@@ -137,13 +137,13 @@ export function StoryArticle({ story }: StoryArticleProps) {
 
         <StoryEngagement storySlug={story.slug} />
 
-        <section className="bg-school-red py-14 text-white sm:py-20 lg:py-24">
+        <section className="bg-school-red py-12 text-white sm:py-16 lg:py-20">
           <div className="mx-auto grid max-w-[1440px] gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-end lg:px-10">
             <div className="lg:col-span-8">
               <p className="text-[0.68rem] font-bold uppercase tracking-[0.19em] text-white/65">
                 Continue exploring
               </p>
-              <h2 className="mt-5 font-serif text-[clamp(2.3rem,6vw,5.8rem)] leading-[0.97] tracking-[-0.04em] sm:leading-[0.94] sm:tracking-[-0.045em]">
+              <h2 className="mt-4 font-serif text-[clamp(2.2rem,5vw,4.6rem)] leading-[0.97] tracking-[-0.04em] sm:leading-[0.94] sm:tracking-[-0.045em]">
                 There is more to discover at SLNA.
               </h2>
             </div>

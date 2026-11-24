@@ -46,9 +46,10 @@ export default async function StoriesPage() {
           image="/images/school/senior-students-community.webp"
           imageKey="stories.hero"
           imageAlt="SLNA senior students sharing a lively moment together"
+          compact
         />
 
-        <section className="bg-school-cream py-14 sm:py-20 lg:py-28">
+        <section className="bg-school-cream py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
             <SectionHeading
               eyebrow="From the academy"
@@ -61,9 +62,10 @@ export default async function StoriesPage() {
                 </>
               }
               description="Go beyond the timetable and discover how learners build confidence, deepen understanding and contribute to school life."
+              compact
             />
 
-            <div className="mt-14 grid gap-8 lg:grid-cols-3">
+            <div className="mt-10 grid gap-6 sm:mt-12 lg:grid-cols-3">
               {stories.map((story, index) => (
                 <article
                   key={story.slug}
@@ -78,7 +80,7 @@ export default async function StoriesPage() {
                   >
                     <div
                       className={`relative overflow-hidden bg-school-navy ${
-                        index === 0 ? "aspect-[8/5]" : "aspect-[7/6]"
+                        index === 0 ? "aspect-[2/1]" : "aspect-[4/3]"
                       }`}
                     >
                       <Image
@@ -95,7 +97,7 @@ export default async function StoriesPage() {
                         className="object-cover transition-transform duration-700 group-hover:scale-[1.025]"
                       />
                     </div>
-                    <div className="p-7 sm:p-9">
+                    <div className="p-6 sm:p-7">
                       <div className="flex flex-wrap items-center gap-3 text-[0.64rem] font-bold uppercase tracking-[0.16em] text-school-red">
                         <span>{story.category}</span>
                         <span
@@ -121,8 +123,8 @@ export default async function StoriesPage() {
                           {formatReactionCount(reactionCounts[story.slug] ?? 0)}
                         </span>
                       </div>
-                      <div className="mt-5 flex items-start justify-between gap-5">
-                        <h2 className="font-serif text-3xl leading-[1.02] tracking-[-0.03em] text-school-ink sm:text-4xl">
+                      <div className="mt-4 flex items-start justify-between gap-5">
+                        <h2 className="font-serif text-2xl leading-[1.05] tracking-[-0.03em] text-school-ink sm:text-3xl">
                           {story.title}
                         </h2>
                         <ArrowUpRight
@@ -130,7 +132,7 @@ export default async function StoriesPage() {
                           className="mt-1 size-6 shrink-0 text-school-red transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
                         />
                       </div>
-                      <p className="mt-5 text-sm leading-7 text-school-muted">
+                      <p className="mt-4 text-base leading-7 text-school-muted">
                         {story.excerpt}
                       </p>
                     </div>

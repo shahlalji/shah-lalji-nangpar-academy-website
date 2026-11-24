@@ -6,6 +6,7 @@ type SectionHeadingProps = {
   description?: string;
   tone?: "dark" | "light";
   align?: "left" | "center";
+  compact?: boolean;
 };
 
 export function SectionHeading({
@@ -14,6 +15,7 @@ export function SectionHeading({
   description,
   tone = "dark",
   align = "left",
+  compact = false,
 }: SectionHeadingProps) {
   const isLight = tone === "light";
 
@@ -31,7 +33,11 @@ export function SectionHeading({
         {eyebrow}
       </div>
       <h2
-        className={`font-serif text-[clamp(2rem,5vw,4.65rem)] leading-[1] tracking-[-0.03em] sm:leading-[0.98] sm:tracking-[-0.035em] ${
+        className={`font-serif leading-[1] tracking-[-0.03em] sm:leading-[0.98] sm:tracking-[-0.035em] ${
+          compact
+            ? "text-[clamp(2rem,4.2vw,3.8rem)]"
+            : "text-[clamp(2rem,5vw,4.65rem)]"
+        } ${
           isLight ? "text-white" : "text-school-ink"
         }`}
       >
@@ -39,7 +45,9 @@ export function SectionHeading({
       </h2>
       {description ? (
         <p
-          className={`mt-5 max-w-2xl text-[0.95rem] leading-7 sm:mt-6 sm:text-lg sm:leading-8 ${
+          className={`mt-5 max-w-2xl text-[0.95rem] leading-7 ${
+            compact ? "sm:mt-5 sm:text-base sm:leading-7" : "sm:mt-6 sm:text-lg sm:leading-8"
+          } ${
             align === "center" ? "mx-auto" : ""
           } ${isLight ? "text-white/70" : "text-school-muted"}`}
         >
