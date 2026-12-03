@@ -1,6 +1,7 @@
 import { createEnquiry } from "@/db/dashboard";
 import { notifyNewEnquiry } from "@/lib/admin-notifications";
 import { verifyTurnstile } from "@/lib/turnstile";
+import type { FieldErrors } from "@/lib/field-errors";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -31,16 +32,16 @@ export async function POST(request: Request) {
     const yearGroup = clean(payload.yearGroup, 80);
     const message = clean(payload.message, 1200);
 
-    if (
-      !parentName ||
-      !EMAIL_PATTERN.test(email) ||
-      !phone ||
-      !childAge ||
-      !yearGroup ||
-      !message
-    ) {
+    const fieldErrors: FieldErrors = {};
+    if (!parentName) fieldErrors.parentName = "Enter the parent or guardian’s name.";
+    if (!EMAIL_PATTERN.test(email)) fieldErrors.email = "Enter a full email address, such as name@example.com.";
+    if (!phone) fieldErrors.phone = "Enter a phone number.";
+    if (!childAge) fieldErrors.childAge = "Enter your child’s age.";
+    if (!yearGroup) fieldErrors.yearGroup = "Enter the current or intended year group.";
+    if (!message) fieldErrors.message = "Tell us how we can help.";
+    if (Object.keys(fieldErrors).length) {
       return Response.json(
-        { error: "Please complete every required field correctly." },
+        { error: "Please check the highlighted fields.", fieldErrors },
         { status: 400 },
       );
     }

@@ -3,6 +3,7 @@ import type {
   StoryMutationInput,
 } from "@/db/dashboard";
 import type { StorySection } from "@/data/stories";
+import type { FieldErrors } from "./field-errors";
 
 export function parseStoryInput(payload: Record<string, unknown>): StoryMutationInput | null {
   const title = clean(payload.title, 140);
@@ -53,34 +54,37 @@ export function parseStoryInput(payload: Record<string, unknown>): StoryMutation
   };
 }
 
-export function parseEventInput(payload: Record<string, unknown>): EventMutationInput | null {
+export function parseEventInput(
+  payload: Record<string, unknown>,
+  { hasPendingImage = false } = {},
+): { input: EventMutationInput } | { fieldErrors: FieldErrors } {
   const title = clean(payload.title, 140);
-  const slug = clean(payload.slug, 140).toLowerCase();
+  const slug = clean(payload.slug, 140).toLowerCase() || slugify(title);
   const summary = clean(payload.summary, 500);
   const description = clean(payload.description, 4000);
   const location = clean(payload.location, 180);
   const image = clean(payload.image, 500);
   const alt = clean(payload.alt, 220);
-  const startsAt = parseDate(payload.startsAt);
-  const endsAt = payload.endsAt ? parseDate(payload.endsAt) : null;
+  const startsAt = parseEventDate(payload.startsAt);
+  const endsAt = parseEventDate(payload.endsAt);
   const status = payload.status === "published" ? "published" : "draft";
+  const fieldErrors: FieldErrors = {};
 
-  if (
-    !title ||
-    !validSlug(slug) ||
-    !summary ||
-    !description ||
-    !location ||
-    !validImageUrl(image) ||
-    !alt ||
-    !startsAt ||
-    (payload.endsAt && !endsAt) ||
-    (endsAt && new Date(endsAt) < new Date(startsAt))
-  ) {
-    return null;
+  if (!title) fieldErrors.title = "Enter an event title.";
+  if (title && !validSlug(slug)) fieldErrors.slug = "Use letters and numbers, separated by single hyphens.";
+  if (!summary) fieldErrors.summary = "Enter a short summary.";
+  if (!description) fieldErrors.description = "Enter the event details.";
+  if (!location) fieldErrors.location = "Enter the event location.";
+  if (!hasPendingImage && !validImageUrl(image)) fieldErrors.imageFile = "Choose an event image.";
+  if (!alt) fieldErrors.alt = "Describe the event image for people who can’t see it.";
+  if (!startsAt) fieldErrors.startsAt = "Enter a valid start date and time.";
+  if (payload.endsAt && !endsAt) fieldErrors.endsAt = "Enter a valid end date and time, or leave it empty.";
+  if (startsAt && endsAt && endsAt < startsAt) {
+    fieldErrors.endsAt = "The end must be on or after the start. Check both the date and the time.";
   }
+  if (Object.keys(fieldErrors).length || !startsAt) return { fieldErrors };
 
-  return {
+  return { input: {
     title,
     slug,
     summary,
@@ -91,7 +95,20 @@ export function parseEventInput(payload: Record<string, unknown>): EventMutation
     startsAt,
     endsAt,
     status,
-  };
+  } };
+}
+
+function parseEventDate(value: unknown) {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?(Z|[+-]\d{2}:\d{2})?$/.exec(value.trim());
+  if (!match) return null;
+  const [, minute, second = "00", fraction = "", zone] = match;
+  const civilTime = `${minute}:${second}.${fraction.padEnd(3, "0").slice(0, 3)}`;
+  const calendar = new Date(`${civilTime}Z`);
+  if (Number.isNaN(calendar.getTime()) || calendar.toISOString() !== `${civilTime}Z`) return null;
+
+  // The editor shows Kenya time even when the staff member's device doesn't.
+  return parseDate(`${civilTime}${zone ?? "+03:00"}`);
 }
 
 function parseStorySection(value: unknown): StorySection | null {

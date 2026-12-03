@@ -59,6 +59,12 @@ input {
   font: inherit;
 }
 
+form :is(input, select, textarea)[aria-invalid="true"] {
+  outline: 2px solid #ef4444;
+  outline-offset: 2px;
+  scroll-margin-block: 7rem 2rem;
+}
+
 ::selection {
   background: var(--school-gold);
   color: var(--school-ink);

@@ -9,6 +9,8 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import type { PublicStoryComment, StoryEngagement as StoryEngagementData } from "@/db/story-engagement";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { ValidatedForm, type ReportFieldErrors } from "@/components/ValidatedForm";
+import type { FieldErrors } from "@/lib/field-errors";
 
 const turnstileSiteKey =
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
@@ -78,7 +80,7 @@ export function StoryEngagement({ storySlug }: { storySlug: string }) {
     }
   }
 
-  async function submitComment(event: FormEvent<HTMLFormElement>) {
+  async function submitComment(event: FormEvent<HTMLFormElement>, reportErrors: ReportFieldErrors) {
     event.preventDefault();
     setCommentBusy(true);
     setNotice("");
@@ -97,8 +99,14 @@ export function StoryEngagement({ storySlug }: { storySlug: string }) {
           turnstileToken,
         }),
       });
-      const result = (await response.json()) as { message?: string; error?: string };
-      if (!response.ok) throw new Error(result.error || "Your comment could not be submitted.");
+      const result = (await response.json()) as { message?: string; error?: string; fieldErrors?: FieldErrors };
+      if (!response.ok) {
+        if (result.fieldErrors) {
+          reportErrors(result.fieldErrors);
+          return;
+        }
+        throw new Error(result.error || "Your comment could not be submitted.");
+      }
       form.reset();
       setStartedAt(Date.now());
       setNotice(result.message || "Thank you. Your comment is awaiting review.");
@@ -138,7 +146,7 @@ export function StoryEngagement({ storySlug }: { storySlug: string }) {
               <span className="border-l border-current/20 pl-3">{engagement.reactionCount}</span>
             </button>
 
-            <form onSubmit={submitComment} className="mt-10 space-y-4">
+            <ValidatedForm onSubmit={submitComment} className="mt-10 space-y-4">
               <div className="sr-only" aria-hidden="true">
                 <label htmlFor={`website-${storySlug}`}>Website</label>
                 <input id={`website-${storySlug}`} name="website" tabIndex={-1} autoComplete="off" />
@@ -161,7 +169,7 @@ export function StoryEngagement({ storySlug }: { storySlug: string }) {
                 <Send aria-hidden="true" className="size-4" />
                 {commentBusy ? "Submitting…" : "Submit for review"}
               </button>
-            </form>
+            </ValidatedForm>
 
             {notice ? <p role="status" className="mt-5 border-l-2 border-school-gold pl-4 text-sm leading-6 text-school-muted">{notice}</p> : null}
           </div>

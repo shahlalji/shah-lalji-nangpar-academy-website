@@ -25,24 +25,25 @@ export async function POST(request: Request) {
     if (objectPath) {
       const publicUrl = await resolveDashboardImage(objectPath, "events");
       if (!publicUrl) {
-        return Response.json({ error: "The uploaded event image could not be verified." }, { status: 400 });
+        const error = "The uploaded event image could not be verified.";
+        return Response.json({ error, fieldErrors: { imageFile: error } }, { status: 400 });
       }
       payload.image = publicUrl;
     }
-    const input = parseEventInput(payload);
-    if (!input) {
+    const parsed = parseEventInput(payload);
+    if ("fieldErrors" in parsed) {
       return Response.json(
-        { error: "Please complete the required event fields correctly." },
+        { error: "Please check the highlighted event fields.", fieldErrors: parsed.fieldErrors },
         { status: 400 },
       );
     }
-    const event = await createEvent(input, access.user.id);
+    const event = await createEvent(parsed.input, access.user.id);
     return Response.json({ event }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message.toLowerCase() : "";
-    if (message.includes("unique")) {
+    if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+      const message = "An event already uses this web address. Enter a different one.";
       return Response.json(
-        { error: "An event already uses that web address." },
+        { error: message, fieldErrors: { slug: message } },
         { status: 409 },
       );
     }

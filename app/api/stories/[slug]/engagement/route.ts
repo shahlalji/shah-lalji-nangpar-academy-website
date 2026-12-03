@@ -6,6 +6,7 @@ import {
 } from "@/db/story-engagement";
 import { notifyPendingStoryComment } from "@/lib/admin-notifications";
 import { verifyTurnstile } from "@/lib/turnstile";
+import type { FieldErrors } from "@/lib/field-errors";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -95,16 +96,17 @@ export async function POST(
       const startedAt = Number(payload.startedAt);
       const name = clean(payload.name, 80);
       const body = clean(payload.comment, 1500);
-      if (
-        !Number.isFinite(startedAt) ||
-        Date.now() - startedAt < 1200 ||
-        name.length < 2 ||
-        body.length < 10
-      ) {
+      const fieldErrors: FieldErrors = {};
+      if (name.length < 2) fieldErrors.name = "Enter at least two characters for your name.";
+      if (body.length < 10) fieldErrors.comment = "Write a comment of at least ten characters.";
+      if (Object.keys(fieldErrors).length) {
         return NextResponse.json(
-          { error: "Please enter your name and a thoughtful comment." },
+          { error: "Please check the highlighted fields.", fieldErrors },
           { status: 400 },
         );
+      }
+      if (!Number.isFinite(startedAt) || Date.now() - startedAt < 1200) {
+        return NextResponse.json({ error: "Please wait a moment and try again." }, { status: 400 });
       }
 
       await submitStoryComment(slug, { name, body });

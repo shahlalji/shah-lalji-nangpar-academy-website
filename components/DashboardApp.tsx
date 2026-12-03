@@ -49,6 +49,9 @@ import {
 } from "@/lib/dashboard-image-upload";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { DashboardPagesPanel } from "@/components/DashboardPagesPanel";
+import { ValidatedForm, type ReportFieldErrors } from "@/components/ValidatedForm";
+import { parseEventInput } from "@/lib/dashboard-content";
+import type { FieldErrors } from "@/lib/field-errors";
 
 type DashboardSection =
   | "overview"
@@ -1121,7 +1124,7 @@ function StoryCreateForm({
   }
 
   return (
-    <form
+    <ValidatedForm
       onSubmit={submitStory}
       className="mt-8 border-t-4 border-school-gold bg-school-navy p-6 text-white shadow-sm sm:p-8"
     >
@@ -1480,7 +1483,7 @@ function StoryCreateForm({
           </button>
         </div>
       </div>
-    </form>
+    </ValidatedForm>
   );
 }
 
@@ -1511,13 +1514,18 @@ function EventsPanel({
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  async function saveEvent(values: EventEditorPayload) {
+  async function saveEvent(values: EventEditorPayload, reportErrors: ReportFieldErrors) {
     setSaving(true);
     let uploadedPath = "";
     try {
       const { imageFile, ...eventValues } = values;
       if (imageFile) {
-        uploadedPath = await uploadDashboardImage(imageFile, "events", values.slug);
+        try {
+          uploadedPath = await uploadDashboardImage(imageFile, "events", values.slug);
+        } catch (error) {
+          reportErrors({ imageFile: error instanceof Error ? error.message : "Choose another image and try again." });
+          return;
+        }
       }
       const response = await fetch(
         editingEvent ? `/api/dashboard/events/${editingEvent.id}` : "/api/dashboard/events",
@@ -1530,7 +1538,12 @@ function EventsPanel({
           }),
         },
       );
-      const result = (await response.json()) as { event?: DashboardEvent; error?: string };
+      const result = await readApiResult<{ event?: DashboardEvent; error?: string; fieldErrors?: FieldErrors }>(response);
+      if (!response.ok && result.fieldErrors) {
+        await removeDashboardUpload(uploadedPath).catch(() => {});
+        reportErrors(result.fieldErrors);
+        return;
+      }
       if (!response.ok || !result.event) throw new Error(result.error || "The event could not be saved.");
       onEventsChange(
         editingEvent
@@ -1539,9 +1552,8 @@ function EventsPanel({
       );
       setShowForm(false);
       setEditingEvent(null);
-      onNotice(editingEvent ? "The event changes are now live." : "The upcoming event has been created.");
+      onNotice(result.event.status === "published" ? "The event is live on the website." : "The event has been saved as a draft.");
     } catch (error) {
-      await removeDashboardUpload(uploadedPath);
       onNotice(error instanceof Error ? error.message : "The event could not be saved.");
     } finally {
       setSaving(false);
@@ -1640,42 +1652,33 @@ function EventsPanel({
 function EventEditor({ event, saving, onSubmit, onCancel }: {
   event: DashboardEvent | null;
   saving: boolean;
-  onSubmit: (values: EventEditorPayload) => void;
+  onSubmit: (values: EventEditorPayload, reportErrors: ReportFieldErrors) => Promise<void>;
   onCancel: () => void;
 }) {
   const inputClass = "min-h-11 w-full border border-school-navy/15 bg-white px-4 py-3 text-sm font-normal normal-case tracking-normal text-school-ink outline-none placeholder:text-school-muted/60 focus:border-school-red";
 
-  function submit(eventForm: FormEvent<HTMLFormElement>) {
+  function submit(eventForm: FormEvent<HTMLFormElement>, reportErrors: ReportFieldErrors) {
     eventForm.preventDefault();
     const values = Object.fromEntries(new FormData(eventForm.currentTarget).entries());
-    const imageFile = values.imageFile;
-    const startsAt = new Date(String(values.startsAt)).toISOString();
-    const endsValue = String(values.endsAt ?? "");
-    onSubmit({
-      title: String(values.title ?? ""),
-      slug: String(values.slug ?? ""),
-      summary: String(values.summary ?? ""),
-      description: String(values.description ?? ""),
-      location: String(values.location ?? ""),
-      startsAt,
-      endsAt: endsValue ? new Date(endsValue).toISOString() : null,
-      image: String(values.image ?? ""),
-      alt: String(values.alt ?? ""),
-      status: values.status === "published" ? "published" : "draft",
-      imageFile: imageFile instanceof File && imageFile.size > 0 ? imageFile : null,
-    });
+    const imageFile = values.imageFile instanceof File && values.imageFile.size > 0 ? values.imageFile : null;
+    const parsed = parseEventInput(values, { hasPendingImage: Boolean(imageFile) });
+    if ("fieldErrors" in parsed) {
+      reportErrors(parsed.fieldErrors);
+      return;
+    }
+    return onSubmit({ ...parsed.input, imageFile }, reportErrors);
   }
 
   return (
-    <form onSubmit={submit} className="mt-8 border-t-4 border-school-gold bg-school-navy p-6 text-white shadow-sm sm:p-8">
+    <ValidatedForm onSubmit={submit} className="mt-8 border-t-4 border-school-gold bg-school-navy p-6 text-white shadow-sm sm:p-8">
       <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-school-gold">Event editor</p>
       <h3 className="mt-3 font-serif text-3xl">{event ? `Edit ${event.title}` : "Create an upcoming event"}</h3>
       <div className="mt-7 grid gap-5 md:grid-cols-2">
-        <DashboardField label="Event title"><input className={inputClass} name="title" defaultValue={event?.title} required onBlur={(change) => { const slug = change.currentTarget.form?.elements.namedItem("slug") as HTMLInputElement | null; if (slug && !slug.value) slug.value = slugify(change.currentTarget.value); }} /></DashboardField>
-        <DashboardField label="Web address"><input className={inputClass} name="slug" defaultValue={event?.slug} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required /></DashboardField>
-        <DashboardField label="Starts"><input className={inputClass} type="datetime-local" name="startsAt" defaultValue={toLocalDateTime(event?.startsAt)} required /></DashboardField>
-        <DashboardField label="Ends (optional)"><input className={inputClass} type="datetime-local" name="endsAt" defaultValue={toLocalDateTime(event?.endsAt)} /></DashboardField>
-        <DashboardField label="Location"><input className={inputClass} name="location" defaultValue={event?.location} required /></DashboardField>
+        <DashboardField label="Event title"><input className={inputClass} name="title" defaultValue={event?.title} maxLength={140} required /></DashboardField>
+        <DashboardField label="Web address (optional)"><input className={inputClass} name="slug" defaultValue={event?.slug} placeholder="Generated from the title if left blank" maxLength={140} pattern="[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*" title="Use letters and numbers, separated by single hyphens." /></DashboardField>
+        <DashboardField label="Starts (Nairobi time)"><input className={inputClass} type="datetime-local" name="startsAt" defaultValue={toLocalDateTime(event?.startsAt)} required /></DashboardField>
+        <DashboardField label="Ends (optional, Nairobi time)"><input className={inputClass} type="datetime-local" name="endsAt" defaultValue={toLocalDateTime(event?.endsAt)} /></DashboardField>
+        <DashboardField label="Location"><input className={inputClass} name="location" defaultValue={event?.location} maxLength={180} required /></DashboardField>
         <DashboardField label={event ? "Replace event image" : "Event image"}>
           <input
             className="block w-full text-xs font-normal normal-case tracking-normal text-white/70 file:mr-3 file:border-0 file:bg-white file:px-4 file:py-3 file:text-[0.62rem] file:font-bold file:uppercase file:tracking-[0.1em] file:text-school-navy"
@@ -1687,15 +1690,15 @@ function EventEditor({ event, saving, onSubmit, onCancel }: {
           <input type="hidden" name="image" value={event?.image ?? ""} />
           {event ? <p className="mt-2 text-xs font-normal normal-case tracking-normal text-white/55">Leave empty to keep the current image.</p> : null}
         </DashboardField>
-        <div className="md:col-span-2"><DashboardField label="Image description"><input className={inputClass} name="alt" defaultValue={event?.alt} required /></DashboardField></div>
-        <div className="md:col-span-2"><DashboardField label="Short summary"><textarea className={`${inputClass} min-h-24 resize-y`} name="summary" defaultValue={event?.summary} required /></DashboardField></div>
-        <div className="md:col-span-2"><DashboardField label="Full details"><textarea className={`${inputClass} min-h-36 resize-y`} name="description" defaultValue={event?.description} required /></DashboardField></div>
+        <div className="md:col-span-2"><DashboardField label="Image description"><input className={inputClass} name="alt" defaultValue={event?.alt} maxLength={220} required /></DashboardField></div>
+        <div className="md:col-span-2"><DashboardField label="Short summary"><textarea className={`${inputClass} min-h-24 resize-y`} name="summary" defaultValue={event?.summary} maxLength={500} required /></DashboardField></div>
+        <div className="md:col-span-2"><DashboardField label="Full details"><textarea className={`${inputClass} min-h-36 resize-y`} name="description" defaultValue={event?.description} maxLength={4000} required /></DashboardField></div>
       </div>
       <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex items-center gap-3 text-sm text-white/72"><input type="checkbox" name="status" value="published" defaultChecked={event?.status === "published"} className="size-4 accent-school-gold" /> Publish on the Events page</label>
         <div className="flex gap-3"><button type="button" onClick={onCancel} className="min-h-12 border border-white/25 px-5 text-[0.68rem] font-bold uppercase tracking-[0.12em]">Cancel</button><button type="submit" disabled={saving} className="inline-flex min-h-12 items-center gap-2 bg-school-red px-6 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-white disabled:opacity-60"><Send aria-hidden="true" className="size-4" />{saving ? "Saving…" : "Save event"}</button></div>
       </div>
-    </form>
+    </ValidatedForm>
   );
 }
 
@@ -1879,7 +1882,7 @@ function MediaPanel({
                     {image.key}
                   </p>
 
-                  <form
+                  <ValidatedForm
                     key={`${image.key}-${image.updatedAt}`}
                     onSubmit={(event) => uploadReplacement(event, image)}
                     className="mt-5 grid gap-4 border-t border-school-navy/10 pt-5"
@@ -1925,7 +1928,7 @@ function MediaPanel({
                         </button>
                       ) : null}
                     </div>
-                  </form>
+                  </ValidatedForm>
                 </div>
               </article>
             );
@@ -2238,7 +2241,7 @@ function GalleryEditor({
   }
 
   return (
-    <form onSubmit={submit} className="mt-8 border-t-4 border-school-gold bg-school-navy p-6 text-white shadow-sm sm:p-8">
+    <ValidatedForm onSubmit={submit} className="mt-8 border-t-4 border-school-gold bg-school-navy p-6 text-white shadow-sm sm:p-8">
       <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-school-gold">Gallery editor</p>
       <h3 className="mt-3 font-serif text-3xl">{item ? `Edit ${item.title}` : "Add a gallery photograph"}</h3>
       <div className="mt-7 grid gap-5 md:grid-cols-2">
@@ -2276,7 +2279,7 @@ function GalleryEditor({
           </button>
         </div>
       </div>
-    </form>
+    </ValidatedForm>
   );
 }
 
@@ -2475,7 +2478,7 @@ function LeadershipPanel({
       </div>
 
       {showCreateForm ? (
-        <form
+        <ValidatedForm
           onSubmit={createProfile}
           className="mt-8 border-t-4 border-school-gold bg-school-navy p-6 text-white shadow-sm sm:p-8"
         >
@@ -2589,7 +2592,7 @@ function LeadershipPanel({
               {savingSlug === "__new__" ? "Adding…" : "Add profile"}
             </button>
           </div>
-        </form>
+        </ValidatedForm>
       ) : null}
 
       {profiles.length > 0 ? (
@@ -2597,7 +2600,7 @@ function LeadershipPanel({
           {profiles.map((profile) => {
             const saving = savingSlug === profile.slug;
             return (
-              <form
+              <ValidatedForm
                 key={`${profile.slug}-${profile.updatedAt}`}
                 onSubmit={(event) => saveProfile(event, profile)}
                 className="overflow-hidden border border-school-navy/10 bg-white shadow-sm"
@@ -2728,7 +2731,7 @@ function LeadershipPanel({
                     </div>
                   </div>
                 </div>
-              </form>
+              </ValidatedForm>
             );
           })}
         </div>
@@ -2854,7 +2857,7 @@ function CommentsPanel({
       ) : visibleComments.length ? (
         <div className="mt-8 grid gap-5 xl:grid-cols-2">
           {visibleComments.map((comment) => (
-            <form
+            <ValidatedForm
               key={`${comment.id}-${comment.status}-${comment.staffReply}`}
               onSubmit={(event) => void saveComment(event, comment)}
               className="border border-school-navy/10 bg-white p-6 shadow-sm"
@@ -2894,7 +2897,7 @@ function CommentsPanel({
                   {savingId === comment.id ? "Saving…" : "Save decision"}
                 </button>
               </div>
-            </form>
+            </ValidatedForm>
           ))}
         </div>
       ) : (

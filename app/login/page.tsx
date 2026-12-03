@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { signIn } from "@/app/login/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { ValidatedForm } from "@/components/ValidatedForm";
 
 export const metadata: Metadata = {
   title: "Staff Sign In | Shah Lalji Nangpar Academy",
@@ -68,7 +69,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </p>
           ) : null}
 
-          <form action={signIn} className="mt-8 grid gap-5">
+          <ValidatedForm action={signIn} className="mt-8 grid gap-5">
             <input type="hidden" name="next" value={next} />
             <label className="grid gap-2 text-xs font-bold uppercase tracking-[0.12em] text-school-navy">
               Email address
@@ -98,7 +99,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               <LockKeyhole aria-hidden="true" className="size-4" />
               Sign in
             </button>
-          </form>
+          </ValidatedForm>
         </div>
       </section>
 

@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { CheckCircle2, Send } from "lucide-react";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { ValidatedForm, type ReportFieldErrors } from "@/components/ValidatedForm";
+import type { FieldErrors } from "@/lib/field-errors";
 
 type FormStatus =
   | { state: "idle"; message: "" }
@@ -20,7 +22,7 @@ export function EnquiryForm() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>, reportErrors: ReportFieldErrors) {
     event.preventDefault();
     const form = event.currentTarget;
     const payload = {
@@ -35,8 +37,15 @@ export function EnquiryForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = (await response.json()) as { error?: string; fieldErrors?: FieldErrors };
       if (!response.ok) {
+        if (result.fieldErrors) {
+          reportErrors(result.fieldErrors);
+          setTurnstileToken("");
+          setTurnstileResetKey((current) => current + 1);
+          setStatus(initialStatus);
+          return;
+        }
         throw new Error(result.error || "Your enquiry could not be submitted.");
       }
 
@@ -87,7 +96,7 @@ export function EnquiryForm() {
     "min-h-12 w-full border border-school-navy/15 bg-white px-4 py-3 text-sm text-school-ink outline-none transition-colors placeholder:text-school-muted/55 focus:border-school-red focus:ring-1 focus:ring-school-red";
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5" noValidate>
+    <ValidatedForm onSubmit={onSubmit} className="grid gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="grid gap-2 text-xs font-bold uppercase tracking-[0.12em] text-school-navy">
           Parent or guardian
@@ -95,6 +104,7 @@ export function EnquiryForm() {
             className={inputClass}
             name="parentName"
             autoComplete="name"
+            maxLength={120}
             required
           />
         </label>
@@ -105,6 +115,7 @@ export function EnquiryForm() {
             name="email"
             type="email"
             autoComplete="email"
+            maxLength={160}
             required
           />
         </label>
@@ -115,18 +126,19 @@ export function EnquiryForm() {
             name="phone"
             type="tel"
             autoComplete="tel"
+            maxLength={60}
             required
           />
         </label>
         <label className="grid gap-2 text-xs font-bold uppercase tracking-[0.12em] text-school-navy">
           Child’s age
-          <input className={inputClass} name="childAge" required />
+          <input className={inputClass} name="childAge" maxLength={40} required />
         </label>
       </div>
 
       <label className="grid gap-2 text-xs font-bold uppercase tracking-[0.12em] text-school-navy">
         Current or intended year group
-        <input className={inputClass} name="yearGroup" required />
+        <input className={inputClass} name="yearGroup" maxLength={80} required />
       </label>
 
       <label className="grid gap-2 text-xs font-bold uppercase tracking-[0.12em] text-school-navy">
@@ -134,6 +146,7 @@ export function EnquiryForm() {
         <textarea
           className={`${inputClass} min-h-32 resize-y`}
           name="message"
+          maxLength={1200}
           required
         />
       </label>
@@ -179,6 +192,6 @@ export function EnquiryForm() {
         {status.state === "submitting" ? "Sending…" : "Send enquiry"}
         <Send aria-hidden="true" className="size-4" />
       </button>
-    </form>
+    </ValidatedForm>
   );
 }

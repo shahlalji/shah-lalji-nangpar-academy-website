@@ -14,6 +14,7 @@ import {
 } from "@/lib/dashboard-image-upload";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { normalizePublicImageUrl } from "@/lib/public-image-url";
+import { ValidatedForm } from "@/components/ValidatedForm";
 
 type DashboardPagesPanelProps = {
   onNotice: (message: string) => void;
@@ -191,7 +192,7 @@ function EnrichmentEditor({
   }
 
   return (
-    <form
+    <ValidatedForm
       onSubmit={submit}
       className="border-t-4 border-school-red bg-white p-6 shadow-sm sm:p-8"
     >
@@ -309,7 +310,7 @@ function EnrichmentEditor({
       <div className="mt-7 flex justify-end">
         <SaveButton saving={saving} label="Save Sports & Co. page" />
       </div>
-    </form>
+    </ValidatedForm>
   );
 }
 
@@ -349,7 +350,7 @@ function LeadershipMessageEditor({
   }
 
   return (
-    <form onSubmit={submit} className="overflow-hidden border border-school-navy/10 bg-white shadow-sm">
+    <ValidatedForm onSubmit={submit} className="overflow-hidden border border-school-navy/10 bg-white shadow-sm">
       <div className="grid lg:grid-cols-[280px_minmax(0,1fr)]">
         <div className="bg-school-navy p-6 text-white">
           <div className="relative aspect-square overflow-hidden bg-white">
@@ -392,7 +393,7 @@ function LeadershipMessageEditor({
           <SaveButton saving={saving} label="Save message" />
         </div>
       </div>
-    </form>
+    </ValidatedForm>
   );
 }
 
@@ -464,7 +465,7 @@ function FeeStructureEditor({
   }
 
   return (
-    <form onSubmit={submit} className="border-t-4 border-school-gold bg-white p-6 shadow-sm sm:p-8">
+    <ValidatedForm onSubmit={submit} className="border-t-4 border-school-gold bg-white p-6 shadow-sm sm:p-8">
       <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-school-red">Admissions information</p>
       <h3 className="mt-2 font-serif text-3xl">Fee structure</h3>
 
@@ -504,7 +505,8 @@ function FeeStructureEditor({
               name="documentFileName"
               defaultValue={content.document.fileName}
               required
-              pattern="[A-Za-z0-9][A-Za-z0-9._-]*[.]pdf"
+              pattern={String.raw`[A-Za-z0-9][A-Za-z0-9._\-]*[.]pdf`}
+              title="Use letters, numbers, dots, underscores or hyphens, and end the filename with .pdf."
               className={inputClass}
             />
           </Field>
@@ -554,7 +556,7 @@ function FeeStructureEditor({
         </div>
       ) : null}
       <div className="mt-7 flex justify-end"><SaveButton saving={saving} label="Save fee structure" /></div>
-    </form>
+    </ValidatedForm>
   );
 }
 
